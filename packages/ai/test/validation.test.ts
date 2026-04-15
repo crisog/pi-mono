@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe("validateToolArguments", () => {
-	it("falls back to raw arguments without writing to stderr when runtime code generation is blocked", () => {
+	it("validates and coerces arguments via TypeBox when runtime code generation is blocked", () => {
 		const originalFunction = globalThis.Function;
 		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 		const tool = {
@@ -30,7 +30,7 @@ describe("validateToolArguments", () => {
 		}) as unknown as FunctionConstructor;
 
 		try {
-			expect(validateToolArguments(tool, toolCall)).toEqual(toolCall.arguments);
+			expect(validateToolArguments(tool, toolCall)).toEqual({ count: 42 });
 			expect(errorSpy).not.toHaveBeenCalled();
 		} finally {
 			globalThis.Function = originalFunction;

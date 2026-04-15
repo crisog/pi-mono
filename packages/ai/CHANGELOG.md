@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed `validateToolArguments()` to validate tool-call arguments via `@sinclair/typebox/value` when `new Function()` is unavailable (Cloudflare Workers, Chrome MV3 extensions). Previously arguments were passed through unvalidated on those runtimes ([#3112](https://github.com/badlogic/pi-mono/issues/3112))
+
 ## [0.67.2] - 2026-04-14
 
 ### Fixed

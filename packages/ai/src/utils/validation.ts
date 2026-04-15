@@ -1,3 +1,4 @@
+import { Value } from "@sinclair/typebox/value";
 import AjvModule from "ajv";
 import addFormatsModule from "ajv-formats";
 
@@ -62,9 +63,9 @@ export function validateToolCall(tools: Tool[], toolCall: ToolCall): any {
  * @throws Error with formatted message if validation fails
  */
 export function validateToolArguments(tool: Tool, toolCall: ToolCall): any {
-	// Skip validation in environments where runtime code generation is unavailable.
+	// Fall back to TypeBox validation in environments where runtime code generation is unavailable.
 	if (!ajv || !canUseRuntimeCodegen()) {
-		return toolCall.arguments;
+		return validateWithTypeBox(tool, toolCall);
 	}
 
 	// Compile the schema.
@@ -83,6 +84,25 @@ export function validateToolArguments(tool: Tool, toolCall: ToolCall): any {
 		validate.errors
 			?.map((err: any) => {
 				const path = err.instancePath ? err.instancePath.substring(1) : err.params.missingProperty || "root";
+				return `  - ${path}: ${err.message}`;
+			})
+			.join("\n") || "Unknown validation error";
+
+	const errorMessage = `Validation failed for tool "${toolCall.name}":\n${errors}\n\nReceived arguments:\n${JSON.stringify(toolCall.arguments, null, 2)}`;
+
+	throw new Error(errorMessage);
+}
+
+function validateWithTypeBox(tool: Tool, toolCall: ToolCall): any {
+	const coerced = Value.Convert(tool.parameters, toolCall.arguments);
+	if (Value.Check(tool.parameters, coerced)) {
+		return coerced;
+	}
+
+	const errors =
+		[...Value.Errors(tool.parameters, coerced)]
+			.map((err) => {
+				const path = err.path === "" ? "root" : err.path.replace(/^\//, "").replace(/\//g, ".");
 				return `  - ${path}: ${err.message}`;
 			})
 			.join("\n") || "Unknown validation error";
